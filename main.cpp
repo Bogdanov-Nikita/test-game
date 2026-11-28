@@ -1,6 +1,11 @@
 // "Nightmare Realm" - chip swap puzzle.
 // Win32 window + GDI rendering. The game logic lives in
 // Game / Specification / Array2D (no Windows types).
+//
+// Compatible with both MSVC and MinGW (CLion):
+//  - PtInRect is called with a RECT pointer (MinGW signature)
+//  - DrawTextW is passed a non-const RECT
+//  - only message-box icon flags defined by both toolchains are used
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
@@ -64,7 +69,8 @@ COLORREF colorForValue(int value) {
 Cell cellAtPoint(POINT p) {
     for (int row = 0; row < static_cast<int>(kCols); ++row) {
         for (int col = 0; col < static_cast<int>(kCols); ++col) {
-            if (PtInRect(cellRect(Cell{row, col}), p)) return Cell{row, col};
+            const RECT r = cellRect(Cell{row, col});
+            if (PtInRect(&r, p)) return Cell{row, col};
         }
     }
     return Cell{-1, -1};
@@ -126,9 +132,9 @@ void onPaint(HDC hdc) {
         DeleteObject(pen);
     }
 
-    // "New game" button.
+    // "New game" button (RECT must be non-const: DrawTextW takes LPRECT).
     {
-        const RECT r = buttonRect();
+        RECT r = buttonRect();
         const HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
         HBRUSH brush = CreateSolidBrush(kButtonColor);
         const HGDIOBJ oldBrush = SelectObject(hdc, brush);
@@ -155,7 +161,8 @@ void onPaint(HDC hdc) {
 void handleClick(HWND hWnd, POINT clientPoint) {
     if (game.won()) return;
 
-    if (PtInRect(buttonRect(), clientPoint)) {
+    const RECT br = buttonRect();
+    if (PtInRect(&br, clientPoint)) {
         game.newLevel();
         InvalidateRect(hWnd, nullptr, FALSE);
         return;
@@ -171,7 +178,7 @@ void handleClick(HWND hWnd, POINT clientPoint) {
                 L"\u041F\u043E\u0437\u0434\u0440\u0430\u0432\u043B\u044F\u0435\u043C \u0441 \u041F\u043E\u0431\u0435\u0434\u043E\u0439! "
                 L"\u0425\u043E\u0434\u043E\u0432: %d",
                 static_cast<int>(game.moves()));
-            MessageBoxW(hWnd, L"\u041F\u043E\u0431\u0435\u0434\u0430!", text, MB_OK | MB_ICONINFO);
+            MessageBoxW(hWnd, L"\u041F\u043E\u0431\u0435\u0434\u0430!", text, MB_OK | MB_ICONINFORMATION);
             PostMessageW(hWnd, WM_CLOSE, 0, 0);
             return;
         }
@@ -181,7 +188,7 @@ void handleClick(HWND hWnd, POINT clientPoint) {
                 L"\u0425\u043E\u0434\u043E\u0432 \u043D\u0435\u0442",
                 L"\u041D\u0430 \u0434\u043E\u0441\u043A\u0435 \u043D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u0445 \u0445\u043E\u0434\u043E\u0432.\n"
                 L"\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u00AB\u041D\u043E\u0432\u0430\u044F \u0438\u0433\u0440\u0430\u00BB, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043D\u043E\u0432\u044B\u0439 \u0443\u0440\u043E\u0432\u0435\u043D\u044C.",
-                MB_OK | MB_ICONWARNING);
+                MB_OK | MB_ICONEXCLAMATION);
             return;
         default:
             break;
