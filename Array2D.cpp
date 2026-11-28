@@ -1,64 +1,59 @@
+#include <utility>
+
 #include "Array2D.h"
 
-Array2D::Array2D(void){
-}
-
-Array2D::Array2D(int **map, int size, int *sizeInner){
-	this->map = vector<vector<int>>();
-	for(int i = 0; i < size; i++){
-		this->map.push_back(vector<int>());
-		for(int j = 0; j < sizeInner[i]; j++){
-			this->map[i].push_back(map[i][j]);
-		}
-	}
-}
-
-Array2D::~Array2D(void){
-	for(size_t i = 0; i < map.size(); i++){
-		map[i].clear();
-	}
-	map.clear();
-}
-  
-size_t Array2D::getLength(void){
-	return map.size();
-}
-
-size_t Array2D::getLineLength(int line){
-	return map[line].size();
-}
-    
-size_t Array2D::getMaxLineLength(){
-    size_t val = 0;
-    for(size_t i = 0; i < map.size(); i++){
-        val =   max(val , getLineLength(i));
-    }
-    return val;
-}
-    
-int Array2D::getValue(size_t i, size_t j){
-    if(i >= 0  && i < map.size()){
-        if(j >= 0 && j < map[i].size()){
-            return map[i][j];
-        }else{
-            return NULL_VALUE;
-        }
-    }else{
-        return NULL_VALUE;
+Array2D::Array2D(int rows, int cols, int fill) {
+    const int safeRows = rows > 0 ? rows : 0;
+    const int safeCols = cols > 0 ? cols : 0;
+    data_.resize(static_cast<std::size_t>(safeRows));
+    for (auto& line : data_) {
+        line.assign(static_cast<std::size_t>(safeCols), fill);
     }
 }
-    
-/* “очка указывает положение в двухмерном массиве,
-    мен€ет значени€ указанные в from и to местами
-*/
-bool Array2D::excangeValue(POINT from, POINT to){
-	if(getValue(from.x, from.y) != NULL_VALUE && 
-			getValue(to.x, to.y)!= NULL_VALUE){
-		int tempValue = map[to.x][to.y];
-		map[to.x][to.y] = map[from.x][from.y];
-		map[from.x][from.y] = tempValue;
-		return true;
-	}else{
-		return false;
-	}
+
+Array2D::Array2D(std::vector<std::vector<int>> data) : data_(std::move(data)) {}
+
+std::size_t Array2D::rows() const {
+    return data_.size();
+}
+
+std::size_t Array2D::cols(std::size_t row) const {
+    if (row >= data_.size()) return 0;
+    return data_[row].size();
+}
+
+std::size_t Array2D::maxCols() const {
+    std::size_t max = 0;
+    for (const auto& line : data_) {
+        if (line.size() > max) max = line.size();
+    }
+    return max;
+}
+
+int Array2D::valueAt(Cell c) const {
+    if (c.row < 0) return kNoValue;
+    const std::size_t row = static_cast<std::size_t>(c.row);
+    if (row >= data_.size()) return kNoValue;
+    const auto& line = data_[row];
+    if (c.col < 0) return kNoValue;
+    const std::size_t col = static_cast<std::size_t>(c.col);
+    if (col >= line.size()) return kNoValue;
+    return line[col];
+}
+
+void Array2D::setValue(Cell c, int value) {
+    if (c.row < 0) return;
+    const std::size_t row = static_cast<std::size_t>(c.row);
+    if (row >= data_.size()) return;
+    auto& line = data_[row];
+    if (c.col < 0) return;
+    const std::size_t col = static_cast<std::size_t>(c.col);
+    if (col >= line.size()) return;
+    line[col] = value;
+}
+
+bool Array2D::swapValues(Cell a, Cell b) {
+    if (valueAt(a) == kNoValue || valueAt(b) == kNoValue) return false;
+    std::swap(data_[a.row][a.col], data_[b.row][b.col]);
+    return true;
 }
